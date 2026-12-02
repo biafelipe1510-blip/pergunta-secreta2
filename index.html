@@ -1,0 +1,596 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pergunta secreta</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Fraunces:ital,opsz,wght@0,9..144,500;1,9..144,500;1,9..144,700&display=swap" rel="stylesheet">
+<style>
+/* ==========================================================================
+   Layout: um cartão de vidro rosado centralizado, duas telas empilhadas na
+   mesma célula de grid que trocam por fade + deslize. Corações e brilhos
+   flutuam bem de leve ao fundo.
+   ========================================================================== */
+
+/* ---------- 1. TOKENS (mude cores e fontes só aqui) ---------- */
+:root {
+  --rose-50: #fff6fa;
+  --rose-100: #ffe6f0;
+  --rose-200: #ffcce1;
+  --rose-300: #ff9fc6;
+  --pink: #f43f8e;
+  --pink-deep: #d6196b;
+  --wine: #4d1433;
+  --wine-soft: #8a4a68;
+  --white: #ffffff;
+  --card: rgba(255, 255, 255, 0.8);
+  --card-edge: rgba(255, 255, 255, 0.95);
+  --glow-a: rgba(255, 204, 225, 0.95);
+  --glow-b: rgba(255, 159, 198, 0.5);
+  --shadow-pink: rgba(214, 25, 107, 0.35);
+
+  --font-display: "Fraunces", Georgia, "Times New Roman", serif;
+  --font-body: "DM Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
+  color-scheme: light;
+}
+
+/* ---------- 2. BASE ---------- */
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding-block: 24px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  overflow-x: hidden;
+  font-family: var(--font-body);
+  color: var(--wine);
+  background-color: var(--rose-50);
+  background-image:
+    radial-gradient(900px 600px at 10% -10%, var(--glow-a), transparent 65%),
+    radial-gradient(800px 600px at 100% 105%, var(--glow-b), transparent 60%);
+  background-attachment: fixed;
+}
+
+/* ---------- 3. AMBIENTE (corações e brilhos ao fundo) ---------- */
+.ambient { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+.ambient i {
+  position: absolute;
+  left: var(--x); top: var(--y);
+  font-style: normal;
+  line-height: 1;
+  font-size: var(--size);
+  color: var(--c);
+  opacity: var(--o);
+  animation: bob var(--dur) ease-in-out var(--delay) infinite;
+}
+.ambient i.spark { animation-name: twinkle; }
+@keyframes bob {
+  0%, 100% { transform: translateY(0) rotate(var(--r1)); }
+  50% { transform: translateY(-16px) rotate(var(--r2)); }
+}
+@keyframes twinkle {
+  0%, 100% { transform: scale(0.6) rotate(0deg); opacity: calc(var(--o) * 0.3); }
+  50% { transform: scale(1.1) rotate(25deg); opacity: var(--o); }
+}
+
+/* ---------- 4. TELAS ---------- */
+.stage { position: relative; z-index: 1; width: 100%; max-width: 30rem; display: grid; }
+
+.screen {
+  grid-area: 1 / 1;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(18px) scale(0.97);
+  transition: opacity 0.45s ease, transform 0.55s cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0s linear 0.55s;
+}
+.screen.is-active {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition: opacity 0.5s ease 0.15s, transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) 0.15s, visibility 0s;
+}
+
+.card {
+  text-align: center;
+  background: var(--card);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  border: 1px solid var(--card-edge);
+  border-radius: 2rem;
+  padding: clamp(1.75rem, 6vw, 2.75rem) clamp(1.25rem, 5vw, 2.5rem);
+  box-shadow: 0 34px 60px -28px var(--shadow-pink), 0 1px 0 var(--white) inset;
+}
+
+.eyebrow {
+  margin: 0;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--pink-deep);
+}
+
+.heart-icon { width: 4rem; height: 4rem; margin: 0 auto 0.9rem; display: block; animation: heartbeat 2.2s ease-in-out infinite; filter: drop-shadow(0 10px 14px rgba(214, 25, 107, 0.35)); }
+@keyframes heartbeat {
+  0%, 60%, 100% { transform: scale(1); }
+  12% { transform: scale(1.14); }
+  24% { transform: scale(1); }
+  36% { transform: scale(1.08); }
+}
+
+h1, h2 {
+  margin: 0.55rem 0 0;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 500;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+  color: var(--wine);
+}
+h1 { font-size: clamp(2.1rem, 9vw, 3.2rem); }
+h2 { font-size: clamp(1.7rem, 7vw, 2.4rem); }
+h2:focus { outline: none; }
+
+/* ---------- 5. BOTÕES ---------- */
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 0.9rem;
+  margin-top: 2rem;
+  min-height: 3.6rem;
+}
+
+.btn {
+  font: inherit;
+  font-size: 1.1rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  min-width: 8.5rem;
+  padding: 0.95rem 2rem;
+  border-radius: 999px;
+  border: 2px solid transparent;
+  cursor: pointer;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.btn:focus-visible { outline: 3px solid var(--wine); outline-offset: 3px; }
+
+.btn-yes {
+  color: var(--white);
+  background: linear-gradient(135deg, #f9559f, var(--pink-deep));
+  box-shadow: 0 14px 26px -10px var(--shadow-pink);
+  scale: var(--grow, 1);
+  transition: scale 0.4s cubic-bezier(0.34, 1.56, 0.64, 1), transform 0.2s ease, box-shadow 0.2s ease;
+  animation: pulse 2.6s ease-in-out infinite;
+}
+.btn-yes:hover { transform: translateY(-2px); box-shadow: 0 18px 30px -10px var(--shadow-pink); }
+.btn-yes:active { transform: translateY(1px); }
+@keyframes pulse {
+  0%, 100% { box-shadow: 0 14px 26px -10px var(--shadow-pink), 0 0 0 0 rgba(244, 63, 142, 0.35); }
+  50% { box-shadow: 0 14px 26px -10px var(--shadow-pink), 0 0 0 10px rgba(244, 63, 142, 0); }
+}
+
+.btn-no {
+  color: var(--pink-deep);
+  background: var(--white);
+  border-color: var(--rose-200);
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.btn-no.is-fleeing {
+  position: fixed;
+  z-index: 50;
+  margin: 0;
+  box-shadow: 0 12px 24px -10px var(--shadow-pink);
+  rotate: var(--rot, 0deg);
+  transition: left 0.38s cubic-bezier(0.34, 1.56, 0.64, 1), top 0.38s cubic-bezier(0.34, 1.56, 0.64, 1), rotate 0.38s ease;
+}
+
+.hint {
+  min-height: 1.5em;
+  margin: 1.2rem 0 0;
+  font-size: 0.98rem;
+  color: var(--wine-soft);
+}
+
+/* ---------- 6. TELA DOS DETALHES ---------- */
+.details { list-style: none; margin: 1.6rem 0 0; padding: 0; display: grid; gap: 0.7rem; text-align: left; }
+.details li {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 0.8rem 1rem;
+  background: var(--rose-50);
+  border: 1px solid var(--rose-100);
+  border-radius: 1.25rem;
+}
+.details .ico {
+  flex: none;
+  width: 2.8rem; height: 2.8rem;
+  display: grid; place-items: center;
+  font-size: 1.4rem;
+  background: var(--white);
+  border-radius: 50%;
+  box-shadow: 0 6px 14px -8px var(--shadow-pink);
+}
+.details .body { min-width: 0; }
+.details .label {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--pink-deep);
+}
+.details .text { display: block; margin-top: 0.1rem; font-size: 1.02rem; line-height: 1.4; font-weight: 500; }
+.details li:first-child .text { font-family: var(--font-display); font-style: italic; font-size: 1.5rem; line-height: 1.15; }
+
+.closing {
+  margin: 1.5rem 0 0;
+  padding-top: 1.3rem;
+  border-top: 2px dashed var(--rose-200);
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 1.25rem;
+  line-height: 1.3;
+  text-wrap: balance;
+  color: var(--pink-deep);
+}
+
+/* ---------- 7. EXPLOSÃO DE CORAÇÕES ---------- */
+.burst { position: fixed; inset: 0; z-index: 60; overflow: hidden; pointer-events: none; }
+.burst span {
+  position: absolute; left: 50%; top: 50%;
+  font-size: var(--size);
+  line-height: 1;
+  color: var(--c);
+  opacity: 0;
+  animation: pop 1.8s cubic-bezier(0.15, 0.8, 0.3, 1) forwards;
+}
+@keyframes pop {
+  0% { transform: translate(-50%, -50%) scale(0.3); opacity: 1; }
+  100% { transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) rotate(var(--rot)) scale(1); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition-duration: 0.01ms !important; transition-delay: 0s !important; }
+}
+</style>
+</head>
+<body>
+<div class="ambient" id="ambient" aria-hidden="true"></div>
+
+<main class="stage">
+  <!-- TELA 1: o convite -->
+  <section class="screen" id="screen-invite" aria-labelledby="question">
+    <div class="card">
+      <svg class="heart-icon" viewBox="0 0 24 24" aria-hidden="true">
+        <defs>
+          <linearGradient id="hg" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#ff7ab5"/>
+            <stop offset="1" stop-color="#d6196b"/>
+          </linearGradient>
+        </defs>
+        <path fill="url(#hg)" d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+      </svg>
+      <p class="eyebrow" id="eyebrow"></p>
+      <h1 id="question"></h1>
+      <div class="actions">
+        <button type="button" class="btn btn-yes" id="yes"></button>
+        <button type="button" class="btn btn-no" id="no"></button>
+      </div>
+      <p class="hint" id="hint" aria-live="polite"></p>
+    </div>
+  </section>
+
+  <!-- TELA 2: os detalhes -->
+  <section class="screen" id="screen-yes" aria-labelledby="yes-title">
+    <div class="card">
+      <p class="eyebrow" id="yes-eyebrow"></p>
+      <h2 id="yes-title" tabindex="-1"></h2>
+      <ul class="details" id="details"></ul>
+      <p class="closing" id="closing"></p>
+    </div>
+  </section>
+</main>
+
+<script>
+/* ==========================================================================
+   1. CONFIG: todos os textos do convite ficam aqui
+   ========================================================================== */
+const CONFIG = {
+  invite: {
+    eyebrow: "um convitinho pra você",
+    question: "Vamos sair final de semana?",
+    yesLabel: "SIM ❤️",
+    noLabel: "NÃO"
+  },
+  teases: [
+    "Ops, escorregou! 😅",
+    "Quase! Tenta de novo...",
+    "Esse botão está meio tímido 🙈",
+    "Acho que ele não quer ser clicado",
+    "Que tal o SIM? Ele é bem mais simpático 😉",
+    "Persistente, hein? 😄",
+    "O NÃO foi tomar um café ☕",
+    "O SIM está te esperando ❤️"
+  ],
+  yes: {
+    eyebrow: "convite confirmado",
+    title: "Aí sim! ❤️ Você está oficialmente convidada!",
+    details: [
+      { icon: "🍕", label: "Destino", text: "Repúblic" },
+      { icon: "🍻", label: "Programação", text: "Comer pizza, tomar um chopp e aproveitar a noite." },
+      { icon: "💕", label: "Objetivo", text: "Ter a oportunidade de nos conhecermos melhor, conversar e passar um tempo juntos." }
+    ],
+    closing: "Agora só falta combinar o dia e aproveitar! 😉"
+  }
+};
+
+/* ==========================================================================
+   2. Utilidades
+   ========================================================================== */
+const $ = (sel) => document.querySelector(sel);
+const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const rand = (min, max) => min + Math.random() * (max - min);
+
+const invite = $("#screen-invite");
+const yesScreen = $("#screen-yes");
+const yesBtn = $("#yes");
+const noBtn = $("#no");
+const question = $("#question");
+const hint = $("#hint");
+
+/* ==========================================================================
+   3. Renderização dos textos
+   ========================================================================== */
+function renderTexts() {
+  $("#eyebrow").textContent = CONFIG.invite.eyebrow;
+  question.textContent = CONFIG.invite.question;
+  yesBtn.textContent = CONFIG.invite.yesLabel;
+  noBtn.textContent = CONFIG.invite.noLabel;
+
+  $("#yes-eyebrow").textContent = CONFIG.yes.eyebrow;
+  $("#yes-title").textContent = CONFIG.yes.title;
+  $("#closing").textContent = CONFIG.yes.closing;
+
+  const list = $("#details");
+  CONFIG.yes.details.forEach((d) => {
+    const li = document.createElement("li");
+    const ico = document.createElement("span");
+    ico.className = "ico";
+    ico.setAttribute("aria-hidden", "true");
+    ico.textContent = d.icon;
+    const body = document.createElement("div");
+    body.className = "body";
+    const label = document.createElement("span");
+    label.className = "label";
+    label.textContent = d.label;
+    const text = document.createElement("span");
+    text.className = "text";
+    text.textContent = d.text;
+    body.append(label, text);
+    li.append(ico, body);
+    list.appendChild(li);
+  });
+}
+
+/* ==========================================================================
+   4. Fundo: corações e brilhos
+   ========================================================================== */
+function buildAmbient() {
+  const host = $("#ambient");
+  const colors = ["#f43f8e", "#ff7ab5", "#ff9fc6", "#d6196b"];
+  for (let i = 0; i < 14; i++) {
+    const el = document.createElement("i");
+    el.textContent = "♥︎";
+    el.style.cssText =
+      `--x:${rand(2, 94)}%;--y:${rand(3, 92)}%;--size:${rand(14, 34)}px;` +
+      `--c:${colors[i % colors.length]};--o:${rand(0.16, 0.34)};` +
+      `--dur:${rand(5, 9)}s;--delay:${-rand(0, 8)}s;--r1:${rand(-18, 0)}deg;--r2:${rand(0, 18)}deg`;
+    host.appendChild(el);
+  }
+  for (let i = 0; i < 10; i++) {
+    const el = document.createElement("i");
+    el.className = "spark";
+    el.textContent = "✦";
+    el.style.cssText =
+      `--x:${rand(2, 96)}%;--y:${rand(2, 96)}%;--size:${rand(10, 20)}px;` +
+      `--c:#ff7ab5;--o:${rand(0.4, 0.8)};--dur:${rand(2.5, 5)}s;--delay:${-rand(0, 5)}s`;
+    host.appendChild(el);
+  }
+}
+
+function burstHearts() {
+  if (reduceMotion) return;
+  const layer = document.createElement("div");
+  layer.className = "burst";
+  const colors = ["#f43f8e", "#ff7ab5", "#ff9fc6", "#d6196b", "#ffffff"];
+  for (let i = 0; i < 30; i++) {
+    const s = document.createElement("span");
+    s.textContent = i % 5 === 4 ? "✦" : "♥︎";
+    const angle = rand(0, Math.PI * 2);
+    const dist = rand(120, Math.min(420, window.innerWidth * 0.9));
+    s.style.cssText =
+      `--size:${rand(14, 32)}px;--c:${colors[i % colors.length]};` +
+      `--dx:${Math.cos(angle) * dist}px;--dy:${Math.sin(angle) * dist - 80}px;--rot:${rand(-60, 60)}deg;` +
+      `animation-delay:${rand(0, 0.25)}s`;
+    layer.appendChild(s);
+  }
+  document.body.appendChild(layer);
+  setTimeout(() => layer.remove(), 2400);
+}
+
+/* ==========================================================================
+   5. Navegação entre as telas (usa #sim no endereço para o botão voltar)
+   ========================================================================== */
+let current = null;
+
+function show(name) {
+  if (current === name) return;
+  current = name;
+  const onInvite = name === "invite";
+  invite.classList.toggle("is-active", onInvite);
+  yesScreen.classList.toggle("is-active", !onInvite);
+  invite.inert = !onInvite;
+  yesScreen.inert = onInvite;
+  noBtn.hidden = !onInvite;
+  window.scrollTo(0, 0);
+  if (!onInvite) {
+    burstHearts();
+    setTimeout(() => $("#yes-title").focus({ preventScroll: true }), 650);
+  }
+}
+
+function route() {
+  show(location.hash === "#sim" ? "yes" : "invite");
+}
+
+yesBtn.addEventListener("click", () => {
+  show("yes");
+  try { location.hash = "sim"; } catch (e) { /* sem hash, tudo bem */ }
+});
+window.addEventListener("hashchange", route);
+
+/* ==========================================================================
+   6. O botão NÃO que foge (mouse, toque e teclado)
+   ========================================================================== */
+let fled = false;
+let attempts = 0;
+let lastFlee = 0;
+let pos = { x: 0, y: 0 };
+
+const overlaps = (a, b) => !(a.r < b.l || a.l > b.r || a.b < b.t || a.t > b.b);
+const grow = (r, p) => ({ l: r.left - p, t: r.top - p, r: r.right + p, b: r.bottom + p });
+
+/* Na primeira fuga, o botão sai do cartão (que tem transform) e passa a
+   ser posicionado em relação à tela inteira. Um espaço vazio mantém o layout. */
+function detach() {
+  if (fled) return;
+  const r = noBtn.getBoundingClientRect();
+  const slot = document.createElement("span");
+  slot.style.cssText = `display:inline-block;width:${r.width}px;height:${r.height}px`;
+  noBtn.replaceWith(slot);
+  noBtn.style.width = r.width + "px";
+  noBtn.style.left = r.left + "px";
+  noBtn.style.top = r.top + "px";
+  noBtn.classList.add("is-fleeing");
+  document.body.appendChild(noBtn);
+  void noBtn.offsetWidth;
+  pos = { x: r.left, y: r.top };
+  fled = true;
+}
+
+function pickSpot(px, py) {
+  const vw = document.documentElement.clientWidth;
+  const vh = window.innerHeight;
+  const bw = noBtn.offsetWidth;
+  const bh = noBtn.offsetHeight;
+  const m = 16;
+  const top = 56;
+  const avoid = [yesBtn, question].map((el) => grow(el.getBoundingClientRect(), 14));
+  const hasPointer = px != null;
+
+  for (let i = 0; i < 80; i++) {
+    const x = m + Math.random() * Math.max(0, vw - bw - 2 * m);
+    const y = top + Math.random() * Math.max(0, vh - bh - top - m);
+    const box = { l: x, t: y, r: x + bw, b: y + bh };
+    if (avoid.some((a) => overlaps(box, a))) continue;
+    if (hasPointer && Math.hypot(x + bw / 2 - px, y + bh / 2 - py) < 140) continue;
+    if (Math.hypot(x - pos.x, y - pos.y) < 80) continue;
+    return { x, y };
+  }
+
+  const corners = [
+    { x: m, y: top },
+    { x: vw - bw - m, y: top },
+    { x: m, y: vh - bh - m },
+    { x: vw - bw - m, y: vh - bh - m }
+  ].filter((c) => !avoid.some((a) => overlaps({ l: c.x, t: c.y, r: c.x + bw, b: c.y + bh }, a)));
+  const pool = corners.length ? corners : [{ x: m, y: vh - bh - m }];
+  const from = hasPointer ? { x: px, y: py } : pos;
+  pool.sort((a, b) => Math.hypot(b.x - from.x, b.y - from.y) - Math.hypot(a.x - from.x, a.y - from.y));
+  return pool[0];
+}
+
+function tease() {
+  const t = CONFIG.teases;
+  hint.textContent = attempts <= t.length ? t[attempts - 1] : t[Math.floor(Math.random() * t.length)];
+}
+
+function flee(px, py) {
+  const now = performance.now();
+  if (now - lastFlee < 180) return;
+  lastFlee = now;
+  detach();
+  pos = pickSpot(px, py);
+  noBtn.style.left = pos.x + "px";
+  noBtn.style.top = pos.y + "px";
+  noBtn.style.setProperty("--rot", rand(-8, 8) + "deg");
+  attempts++;
+  tease();
+  yesBtn.style.setProperty("--grow", 1 + Math.min(attempts, 10) * 0.025);
+}
+
+/* Mouse: foge ao encostar ou chegar perto */
+noBtn.addEventListener("pointerenter", (e) => {
+  if (e.pointerType === "mouse") flee(e.clientX, e.clientY);
+});
+document.addEventListener("pointermove", (e) => {
+  if (e.pointerType !== "mouse" || current !== "invite") return;
+  const r = noBtn.getBoundingClientRect();
+  const dx = Math.max(r.left - e.clientX, 0, e.clientX - r.right);
+  const dy = Math.max(r.top - e.clientY, 0, e.clientY - r.bottom);
+  if (Math.hypot(dx, dy) < 56) flee(e.clientX, e.clientY);
+});
+
+/* Toque: foge antes de o clique existir */
+noBtn.addEventListener("pointerdown", (e) => {
+  e.preventDefault();
+  flee(e.clientX, e.clientY);
+});
+noBtn.addEventListener("touchstart", (e) => {
+  e.preventDefault();
+  const t = e.touches[0];
+  flee(t.clientX, t.clientY);
+}, { passive: false });
+
+/* Teclado ou qualquer clique que escape: nunca vira resposta, só foge */
+noBtn.addEventListener("click", (e) => {
+  e.preventDefault();
+  flee();
+});
+
+/* Mantém o botão dentro da tela se a janela mudar de tamanho */
+window.addEventListener("resize", () => {
+  if (!fled) return;
+  const vw = document.documentElement.clientWidth;
+  const vh = window.innerHeight;
+  pos.x = Math.min(Math.max(16, pos.x), Math.max(16, vw - noBtn.offsetWidth - 16));
+  pos.y = Math.min(Math.max(56, pos.y), Math.max(56, vh - noBtn.offsetHeight - 16));
+  noBtn.style.left = pos.x + "px";
+  noBtn.style.top = pos.y + "px";
+});
+
+/* ==========================================================================
+   7. Início
+   ========================================================================== */
+renderTexts();
+buildAmbient();
+route();
+</script>
+</body>
+</html>
